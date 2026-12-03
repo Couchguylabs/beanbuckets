@@ -175,6 +175,12 @@ class PluginTests(unittest.TestCase):
                   and e.narration == "Cover overdrawn Travel"]
         self.assertEqual(len(covers), 1)
 
+    def test_overdraft_setting_ignores_case(self):
+        out, errors = run(open_(**{"bucket-overdraft": "Unallocated"}),
+                          deposit(2, "20"), spend(3, "30", bucket="Travel"))
+        self.assertEqual(errors, [])
+        self.assertEqual(totals(out)[f"{ACCT}:Travel"], -10)
+
     def test_overdraft_largest(self):
         out, _ = run(open_(**{"bucket-overdraft": "largest"}),
                      deposit(2, "100", **{"bucket-split": "Rent 60, Gifts 40"}),

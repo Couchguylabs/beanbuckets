@@ -165,6 +165,7 @@ that funds it. What happens then is a setting on the account's `open`:
 - `largest`: the plugin covers it from the bucket with the most money at that
   moment (ties go to the one listed first in `buckets:`).
 
+The value ignores case, so `"Unallocated"` works the same as `"unallocated"`.
 The same key on a transaction or posting overrides the account's setting for
 that one posting.
 

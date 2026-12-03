@@ -1,0 +1,15 @@
+LICENSE
+README.md
+pyproject.toml
+src/beanbuckets/__init__.py
+src/beanbuckets/cli.py
+src/beanbuckets/plugin.py
+src/beanbuckets/rename.py
+src/beanbuckets.egg-info/PKG-INFO
+src/beanbuckets.egg-info/SOURCES.txt
+src/beanbuckets.egg-info/dependency_links.txt
+src/beanbuckets.egg-info/entry_points.txt
+src/beanbuckets.egg-info/requires.txt
+src/beanbuckets.egg-info/top_level.txt
+tests/test_plugin.py
+tests/test_rename.py

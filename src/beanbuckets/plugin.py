@@ -40,6 +40,11 @@ class Bucketed:
         return self.names + [UNALLOCATED]
 
 
+def _lower(value):
+    """Overdraft settings ignore case: "Unallocated" and "unallocated" are the same."""
+    return value.lower() if isinstance(value, str) else value
+
+
 def _kind(entry):
     return type(entry).__name__
 
@@ -101,7 +106,7 @@ def _config(entries, errors):
         except Problem as exc:
             errors.append(BucketError(entry.meta, f"{entry.account}: {exc}; left as is", entry))
             continue
-        mode = entry.meta.get("bucket-overdraft", "negative")
+        mode = _lower(entry.meta.get("bucket-overdraft", "negative"))
         if mode not in MODES:
             errors.append(BucketError(
                 entry.meta, f"{entry.account}: bucket-overdraft {mode!r} must be one of "
@@ -112,7 +117,8 @@ def _config(entries, errors):
 
 
 def _mode(bucketed, txn_meta, posting_meta, errors, entry):
-    mode = posting_meta.get("bucket-overdraft", txn_meta.get("bucket-overdraft", bucketed.mode))
+    mode = _lower(posting_meta.get("bucket-overdraft",
+                                   txn_meta.get("bucket-overdraft", bucketed.mode)))
     if mode not in MODES:
         errors.append(BucketError(entry.meta, f"bucket-overdraft {mode!r} must be one of "
                                   f"{', '.join(MODES)}; using the account's", entry))
