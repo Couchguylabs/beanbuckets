@@ -134,19 +134,26 @@ For each account with `buckets:`:
 Other postings in the transaction aren't touched. Metadata on a moved posting
 is copied to every piece.
 
-### Plugin order
+### Pads and balance checks
 
-Beancount runs `pad` before user plugins and `balance` after them. So:
+Depending on the version, Beancount runs `pad` before or after plugins. If it
+ran after, the padding would land on the real account, outside every bucket.
+So for a bucketed account the plugin does the padding itself:
 
-- Pads land on the real account first, then this plugin moves them to
-  `Unallocated`.
-- Balance assertions on the real account are checked after the move, against
-  the parent total, which includes all buckets. They pass exactly as they would
-  without the plugin.
+- For each `pad` on a bucketed account, it works out the difference to the next
+  `balance` on that account (counting the account and all its buckets), puts
+  that amount in `Unallocated`, and removes the `pad` so Beancount doesn't pad
+  it again. The padding transaction looks like Beancount's own (flag `P`).
+- If Beancount already padded before the plugin ran, that padding is counted,
+  the difference is zero, and nothing more is added.
+- Balance assertions on the real account are checked against the parent total,
+  which includes all buckets. They pass exactly as they would without the
+  plugin.
 - A balance assertion on a bucket account itself is allowed, for checking a
   bucket against the bank by hand.
 
-The loader tests check this against the installed Beancount version.
+The loader tests check that nothing is left on the real account with the
+installed Beancount version.
 
 ## Overdrawn buckets
 

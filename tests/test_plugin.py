@@ -212,6 +212,36 @@ class PluginTests(unittest.TestCase):
         _, errors = run(open_(**{"bucket-overdraft": "maybe"}))
         self.assertEqual(len(errors), 1)
 
+    def test_pad_goes_to_unallocated(self):
+        pad = data.Pad(meta(), D(2026, 1, 1), ACCT, "Equity:Opening")
+        check = data.Balance(meta(), D(2026, 1, 5), ACCT, Amount(Decimal("150"), "USD"),
+                             None, None)
+        out, errors = run(open_(), pad, deposit(2, "100", bucket="Rent"), check)
+        self.assertEqual(errors, [])
+        self.assertNotIn("Pad", [type(e).__name__ for e in out])
+        t = totals(out)
+        self.assertEqual((t[f"{ACCT}:Unallocated"], t[f"{ACCT}:Rent"], t["Equity:Opening"]),
+                         (50, 100, -50))
+        self.assertNotIn(ACCT, t)
+
+    def test_pad_already_done_by_beancount(self):
+        pad = data.Pad(meta(), D(2026, 1, 1), ACCT, "Equity:Opening")
+        padding = txn(1, posting(ACCT, "50"), posting("Equity:Opening", "-50"))
+        check = data.Balance(meta(), D(2026, 1, 5), ACCT, Amount(Decimal("150"), "USD"),
+                             None, None)
+        out, errors = run(open_(), pad, padding, deposit(2, "100", bucket="Rent"), check)
+        t = totals(out)
+        self.assertEqual((t[f"{ACCT}:Unallocated"], t["Equity:Opening"]), (50, -50))
+
+    def test_pad_feeds_overdraft_cover(self):
+        pad = data.Pad(meta(), D(2026, 1, 1), ACCT, "Equity:Opening")
+        check = data.Balance(meta(), D(2026, 1, 5), ACCT, Amount(Decimal("70"), "USD"),
+                             None, None)
+        out, _ = run(open_(**{"bucket-overdraft": "unallocated"}), pad,
+                     spend(3, "30", bucket="Rent"), check)
+        t = totals(out)
+        self.assertEqual((t[f"{ACCT}:Rent"], t[f"{ACCT}:Unallocated"]), (0, 70))
+
     def test_close_follows_parent(self):
         close = data.Close(meta(), D(2026, 6, 1), ACCT)
         out, _ = run(open_(), close)
@@ -257,6 +287,9 @@ class LoaderTests(unittest.TestCase):
     def test_with_plugin(self):
         entries, errors, _ = self.load(self.LEDGER)
         self.assertEqual(errors, [])
+        t = totals(entries)
+        self.assertNotIn("Assets:Bank:Savings", t)        # pads included: nothing on the parent
+        self.assertEqual(t["Assets:Bank:Savings:Unallocated"], Decimal("50.00"))
 
     def test_without_plugin(self):
         entries, errors, _ = self.load(self.LEDGER.replace(

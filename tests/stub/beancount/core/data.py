@@ -7,3 +7,4 @@ Transaction = namedtuple("Transaction", "meta date flag payee narration tags lin
 Posting = namedtuple("Posting", "account units cost price flag meta")
 Custom = namedtuple("Custom", "meta date type values")
 Balance = namedtuple("Balance", "meta date account amount tolerance diff_amount")
+Pad = namedtuple("Pad", "meta date account source_account")

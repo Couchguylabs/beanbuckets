@@ -225,6 +225,47 @@ def _move(entry, config, balances, errors):
                      entry.date, narration, balances)
 
 
+def _pad_amounts(entries, config):
+    """Padding for each `pad` on a bucketed account: id(pad) -> (Amount, Balance).
+
+    Beancount may run its `pad` step after plugins, which would put the padding on
+    the real account where no bucket can see it. So the plugin works out the
+    padding itself and puts it in Unallocated. The bucketed account's total is the
+    same with or without buckets, so it's worked out from the account and all its
+    sub-accounts. If Beancount already padded (pad ran before plugins), that
+    padding is in the total and nothing more is added.
+    """
+    pads = sorted((e for e in entries if _kind(e) == "Pad" and e.account in config),
+                  key=lambda e: e.date)
+    if not pads:
+        return {}
+    checks = sorted((e for e in entries if _kind(e) == "Balance" and e.account in config),
+                    key=lambda e: e.date)
+    result, added = {}, []
+    for pad in pads:
+        check = next((b for b in checks if b.account == pad.account and b.date > pad.date), None)
+        if check is None:
+            continue                                  # unused pad: let Beancount report it
+        if any(p is not pad and p.account == pad.account and pad.date < p.date < check.date
+               for p in pads):
+            continue                                  # a later pad covers this check
+        account, currency = pad.account, check.amount.currency
+        total = Decimal(0)
+        for e in entries:
+            if _kind(e) != "Transaction" or e.date >= check.date:
+                continue
+            for p in e.postings:
+                if ((p.account == account or p.account.startswith(account + ":"))
+                        and p.units is not None and p.units.currency == currency):
+                    total += p.units.number
+        total += sum(n for a, c, d, n in added if a == account and c == currency
+                     and d < check.date)
+        diff = check.amount.number - total
+        result[id(pad)] = (Amount(diff, currency), check)
+        added.append((account, currency, pad.date, diff))
+    return result
+
+
 def buckets(entries, options_map, config_str=None):
     """The plugin: returns (entries, errors)."""
     errors = []
@@ -233,10 +274,28 @@ def buckets(entries, options_map, config_str=None):
         return entries, errors
 
     existing = {e.account for e in entries if _kind(e) == "Open"}
+    pads = _pad_amounts(entries, config)
     balances = defaultdict(Decimal)
     out = []
     for entry in entries:
         kind = _kind(entry)
+
+        if kind == "Pad" and id(entry) in pads:
+            amount, check = pads[id(entry)]
+            if amount.number != 0:
+                bucketed = config[entry.account]
+                sub = bucketed.sub(UNALLOCATED)
+                narration = (f"(Padding inserted for Balance of {check.amount.number} "
+                             f"{check.amount.currency} for difference {amount.number} "
+                             f"{amount.currency})")
+                out.append(data.Transaction(
+                    _meta(entry.meta), entry.date, "P", None, narration, frozenset(),
+                    frozenset(),
+                    [data.Posting(sub, amount, None, None, None, _meta(entry.meta)),
+                     data.Posting(entry.source_account, Amount(-amount.number, amount.currency),
+                                  None, None, None, _meta(entry.meta))]))
+                balances[(sub, amount.currency)] += amount.number
+            continue                                  # replaced by the padding above
 
         if kind == "Open" and entry.account in config:
             out.append(entry)
