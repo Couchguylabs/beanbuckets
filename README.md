@@ -76,9 +76,13 @@ the ledger.
 
 Setting bucket metadata automatically from bank rules: see the `bucket` and
 `bucket-split` fields in
-[beanbankrules](https://github.com/couchguy/beanbankrules).
+[beanbankrules](https://github.com/Couchguylabs/beanbankrules).
 
 See [SPEC.md](SPEC.md) for the details.
+
+## Credits
+
+Built with Claude. I designed it, review every change, and run it on my own books daily.
 
 ## License
 
