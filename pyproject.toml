@@ -4,12 +4,23 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "beanbuckets"
-version = "0.1.0"
+version = "0.1.1"
 description = "Buckets for Beancount: split an account into sub-accounts in memory, from metadata"
 readme = "README.md"
 license = { text = "MIT" }
+authors = [{ name = "Couchguy Labs" }]
 requires-python = ">=3.11"
+keywords = ["beancount", "fava", "plain-text-accounting"]
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Office/Business :: Financial :: Accounting",
+]
 dependencies = ["beancount>=3.0"]
+
+[project.urls]
+Homepage = "https://github.com/Couchguylabs/beanbuckets"
+Issues = "https://github.com/Couchguylabs/beanbuckets/issues"
 
 [project.scripts]
 beanbuckets = "beanbuckets.cli:main"
